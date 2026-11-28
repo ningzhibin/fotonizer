@@ -34,9 +34,35 @@ public sealed class UploadService : IDisposable
     public void Start()
     {
         if (_loop != null) return;
+        SkipUnsupportedRawUploads();
         CleanupSpoolCache();
         _cts = new CancellationTokenSource();
         _loop = Task.Run(() => LoopAsync(_cts.Token));
+    }
+
+    /// <summary>
+    /// Marks RAW files that were queued or failed before the skip rule existed. Google
+    /// Photos' API rejects CR3/NEF/ARW etc., so retrying them can never succeed.
+    /// </summary>
+    private void SkipUnsupportedRawUploads()
+    {
+        try
+        {
+            var count = 0;
+            foreach (var (sha, path) in _database.GetPendingOrFailedUploads())
+            {
+                if (!MediaTypes.IsRaw(path)) continue;
+                _database.MarkUploadSkipped(sha, "Google 照片不支持 RAW 格式");
+                count++;
+            }
+
+            if (count > 0)
+                _log.Info($"已将 {count} 个 RAW 文件标记为跳过上传。");
+        }
+        catch (Exception ex)
+        {
+            _log.Warn($"清理待上传 RAW 文件失败：{ex.Message}");
+        }
     }
 
     public void Kick()
@@ -154,6 +180,13 @@ public sealed class UploadService : IDisposable
                 _database.MarkUploadAttemptFailed(record.Sha256, "本地文件已不存在", settings.UploadRetryLimit);
                 failed++;
                 Report(uploaded, failed, remaining, $"文件缺失：{record.FileName}");
+                continue;
+            }
+
+            if (MediaTypes.IsRaw(record.DestPath))
+            {
+                _database.MarkUploadSkipped(record.Sha256, "Google 照片不支持 RAW 格式");
+                _log.Info($"跳过 Google 照片不支持的 RAW 文件：{record.FileName}");
                 continue;
             }
 

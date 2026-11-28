@@ -153,3 +153,4 @@ API 和服务 → OAuth 同意屏幕：选择“外部”，填写应用名称�
 中文	Chinese
 网络盘上传前先缓存到本地（推荐）	Cache network files locally before upload (recommended)
 如果照片库在 NAS / 网络盘上，上传大文件时 SMB 连接可能中断；开启后先把文件复制到本地缓存，再上传到 Google 照片。	If the photo library is on a NAS or network drive, SMB reads can be interrupted during long uploads. When enabled, each file is first copied to a local cache, then uploaded to Google Photos.
+RAW 文件（CR3 / NEF / ARW 等）无法上传到 Google 照片，会自动标记为“已跳过”，但仍保留在照片库中。	RAW files (CR3 / NEF / ARW, etc.) cannot be uploaded to Google Photos. They are marked as “Skipped” automatically but remain in the photo library.

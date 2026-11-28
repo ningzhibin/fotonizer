@@ -259,6 +259,19 @@ public sealed class ImportDatabase : IDisposable
         cmd.ExecuteNonQuery();
     }
 
+    /// <summary>Pending or previously failed uploads, used for one-time cleanup rules.</summary>
+    public IReadOnlyList<(string Sha256, string DestPath)> GetPendingOrFailedUploads()
+    {
+        using var conn = Open();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "SELECT sha256, dest_path FROM files WHERE upload_state IN (0, 2);";
+        using var reader = cmd.ExecuteReader();
+        var result = new List<(string, string)>();
+        while (reader.Read())
+            result.Add((reader.GetString(0), reader.GetString(1)));
+        return result;
+    }
+
     public void ResetFailedUploads()
     {
         using var conn = Open();

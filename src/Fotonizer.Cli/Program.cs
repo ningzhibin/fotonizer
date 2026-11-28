@@ -217,7 +217,7 @@ internal static class Program
 
     private static int Version()
     {
-        Console.WriteLine("Fotonizer CLI 1.0.7");
+        Console.WriteLine("Fotonizer CLI 1.0.8");
         Console.WriteLine($"数据目录: {AppPaths.LocalDirectory}");
         return 0;
     }

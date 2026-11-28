@@ -45,7 +45,7 @@
 
 ### 方式 A：使用打包好的程序（推荐）
 
-1. 从 [GitHub Releases](https://github.com/ningzhibin/fotonizer/releases/latest) 下载 `Fotonizer-win-x64-1.0.7.zip`。
+1. 从 [GitHub Releases](https://github.com/ningzhibin/fotonizer/releases/latest) 下载 `Fotonizer-win-x64-1.0.8.zip`。
 2. 解压到任意目录（不要直接在压缩包里运行）。
 3. 双击 `Fotonizer.exe`。
 4. 首次启动会显示欢迎页：选择照片库目录，点击“开始使用”。
@@ -160,6 +160,8 @@ Windows“照片”应用的自动增强**没有公开的自动化接口**，无
 4. 之后新导入的照片会自动上传；失败的会按设置重试（默认 5 次）。
 
 > 如果照片库位于 NAS 或网络盘（如映射的 `Z:`），程序默认会先把文件缓存到本地再上传，避免长时间读取 SMB 文件时连接中断；可在 Google 照片页面关闭“网络盘上传前先缓存到本地”。
+
+> Google Photos API 不支持 RAW（CR3 / NEF / ARW 等）。RAW 文件不会上传，程序会自动把它标记为“已跳过”并保留在照片库中，不会反复重试。
 
 相册名模板默认 `{yyyy}-{MM}`，会为每个月创建一个相册；留空则只上传到时间线。
 
@@ -366,6 +368,12 @@ Windows 11 可能把新图标收进“隐藏的图标”区域，可在任务栏
 - 同一型号的两台机身会共用一个目录（EXIF 通常没有区分它们的序列号）。
 
 ## 更新记录
+
+### 1.0.8
+
+- Google Photos 不支持的 RAW 文件（CR3 / NEF / ARW / DNG 等）不再反复上传失败，而是自动标记为 **“已跳过”**；原文件仍保留在照片库中。
+- Google 照片设置页增加 RAW 跳过说明；跳过状态不会计入失败重试。
+- 新增 RAW 扩展名识别测试，自动化测试全部通过。
 
 ### 1.0.7
 

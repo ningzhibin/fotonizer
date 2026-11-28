@@ -19,9 +19,18 @@ public static class MediaTypes
         ".jpg", ".jpeg", ".jpe", ".heic", ".heif", ".tif", ".tiff"
     };
 
+    /// <summary>RAW formats that Google Photos' Library API does not accept.</summary>
+    public static readonly HashSet<string> RawExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".dng", ".cr2", ".cr3", ".nef", ".arw", ".raf", ".orf", ".rw2", ".pef", ".srw", ".mrw",
+        ".3fr", ".fff", ".raw", ".rwl", ".x3f", ".erf", ".kdc", ".dcr", ".mos", ".iiq"
+    };
+
     public static bool IsImage(string path) => ImageExtensions.Contains(Path.GetExtension(path));
 
     public static bool IsVideo(string path) => VideoExtensions.Contains(Path.GetExtension(path));
+
+    public static bool IsRaw(string path) => RawExtensions.Contains(Path.GetExtension(path));
 
     public static bool IsSupported(string path, bool includeVideos) =>
         IsImage(path) || (includeVideos && IsVideo(path));
