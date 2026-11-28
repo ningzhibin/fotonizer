@@ -45,7 +45,7 @@
 
 ### 方式 A：使用打包好的程序（推荐）
 
-1. 从 [GitHub Releases](https://github.com/ningzhibin/fotonizer/releases/latest) 下载 `Fotonizer-win-x64-1.0.6.zip`。
+1. 从 [GitHub Releases](https://github.com/ningzhibin/fotonizer/releases/latest) 下载 `Fotonizer-win-x64-1.0.7.zip`。
 2. 解压到任意目录（不要直接在压缩包里运行）。
 3. 双击 `Fotonizer.exe`。
 4. 首次启动会显示欢迎页：选择照片库目录，点击“开始使用”。
@@ -361,11 +361,17 @@ Windows 11 可能把新图标收进“隐藏的图标”区域，可在任务栏
 ```
 
 - 目录名由 `厂商 + 型号` 生成，自动去掉 `CORPORATION` 等后缀，并清理非法字符；
-- 没有 EXIF 相机信息的照片/视频会进入 `未识别相机`；
+- 没有 EXIF 相机信息的照片/视频会进入 `未识别相机`；同一批导入中如果存在带相机信息的照片，**视频会跟随该批照片中最常见的相机目录**（例如 Sony 卡里的 MP4 也会进入 `Sony ZV-E10`）；
 - 只影响**之后新导入**的照片，不会移动照片库里已有的文件；
 - 同一型号的两台机身会共用一个目录（EXIF 通常没有区分它们的序列号）。
 
 ## 更新记录
+
+### 1.0.7
+
+- 修复视频没有 EXIF 相机信息时全部进入 `未识别相机` 的问题：同一批导入中，视频会跟随该批照片里最常见的相机目录（例如 Sony 卡导入的 MP4 进入 `Sony ZV-E10`）。
+- 已将之前 9 个视频从 `Unknown camera` 迁移到 `Sony ZV-E10` 对应年月目录，并同步更新照片索引路径；Google 照片上传记录不变，不会重复上传。
+- 新增批次相机目录推断测试，自动化测试总数 39。
 
 ### 1.0.6
 

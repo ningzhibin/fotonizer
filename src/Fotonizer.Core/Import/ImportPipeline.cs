@@ -44,6 +44,10 @@ public sealed class ImportPipeline : IDisposable
         var uploadQueued = 0;
         var errors = 0;
         string? tempDirectory = null;
+        var unknownDeviceFolder = settings.Language.StartsWith("en", StringComparison.OrdinalIgnoreCase)
+            ? "Unknown camera"
+            : "未识别相机";
+        string? fallbackDeviceFolder = null;
 
         try
         {
@@ -114,6 +118,10 @@ public sealed class ImportPipeline : IDisposable
             }
 
             // ---- burst grouping / best-shot selection ----
+            fallbackDeviceFolder = settings.OrganizeByDevice
+                ? NamingTemplate.FindDominantDeviceFolder(metadata, unknownDeviceFolder)
+                : null;
+
             var groups = await _burstSelector.FindAndScoreAsync(metadata, settings, _scorer,
                 cancellationToken, progress).ConfigureAwait(false);
             burstGroups = groups.Count;
@@ -235,12 +243,14 @@ public sealed class ImportPipeline : IDisposable
 
                 var relativeFolder = NamingTemplate.RenderRelativeFolder(current.SubfolderTemplate, meta, sequence);
                 if (current.OrganizeByDevice)
-                    relativeFolder = Path.Combine(
-                        NamingTemplate.BuildDeviceFolder(meta,
-                            current.Language.StartsWith("en", StringComparison.OrdinalIgnoreCase)
-                                ? "Unknown camera"
-                                : "未识别相机"),
-                        relativeFolder);
+                {
+                    var deviceFolder = NamingTemplate.BuildDeviceFolder(meta, unknownDeviceFolder);
+                    if (meta.IsVideo && !NamingTemplate.HasCameraInfo(meta) &&
+                        !string.IsNullOrWhiteSpace(fallbackDeviceFolder))
+                        deviceFolder = fallbackDeviceFolder;
+
+                    relativeFolder = Path.Combine(deviceFolder, relativeFolder);
+                }
                 if (reject)
                     relativeFolder = Path.Combine(relativeFolder,
                         NamingTemplate.SanitizeFileName(current.BurstFolderName));

@@ -99,4 +99,25 @@ public class NamingTemplateTests
         var meta = Meta(DateTime.Now, model, make: make);
         Assert.Equal(expected, NamingTemplate.BuildDeviceFolder(meta));
     }
+
+    [Fact]
+    public void FindDominantDeviceFolder_UsesMostCommonCameraInBatch()
+    {
+        var metadata = new[]
+        {
+            Meta(DateTime.Now, "ZV-E10", make: "Sony"),
+            Meta(DateTime.Now, "ZV-E10", make: "Sony"),
+            Meta(DateTime.Now, "EOS R6", make: "Canon"),
+            new PhotoMetadata
+            {
+                SourcePath = "clip.mp4",
+                CapturedAt = DateTime.Now,
+                IsVideo = true
+            }
+        };
+
+        Assert.Equal("Sony ZV-E10",
+            NamingTemplate.FindDominantDeviceFolder(metadata, "Unknown camera"));
+        Assert.False(NamingTemplate.HasCameraInfo(metadata[3]));
+    }
 }

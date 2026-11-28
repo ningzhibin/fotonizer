@@ -125,6 +125,28 @@ public static partial class NamingTemplate
         return SanitizeFileName(name);
     }
 
+    public static bool HasCameraInfo(PhotoMetadata meta) =>
+        !string.IsNullOrWhiteSpace(meta.Make) || !string.IsNullOrWhiteSpace(meta.Model);
+
+    /// <summary>
+    /// Finds the most common camera folder in one import batch. Used as a fallback for
+    /// videos that do not expose Make/Model metadata (e.g. Sony XAVC MP4 files), so they
+    /// can follow the camera of the photos imported from the same card.
+    /// </summary>
+    public static string? FindDominantDeviceFolder(IEnumerable<PhotoMetadata> metadata,
+        string unknownFolder)
+    {
+        return metadata
+            .Where(HasCameraInfo)
+            .Select(meta => BuildDeviceFolder(meta, unknownFolder))
+            .Where(folder => !string.IsNullOrWhiteSpace(folder))
+            .GroupBy(folder => folder, StringComparer.OrdinalIgnoreCase)
+            .OrderByDescending(group => group.Count())
+            .ThenBy(group => group.Key, StringComparer.OrdinalIgnoreCase)
+            .Select(group => group.Key)
+            .FirstOrDefault();
+    }
+
     private static string? NormalizeMake(string? make)
     {
         if (string.IsNullOrWhiteSpace(make)) return null;
