@@ -72,6 +72,7 @@ public static class LogTranslator
         ("正在连接 ", "Connecting to "),
         ("正在下载 ", "Downloading "),
         ("已上传到 Google 照片：", "Uploaded to Google Photos: "),
+        ("网络文件已缓存到本地：", "Cached network file locally: "),
         ("开始上传 ", "Uploading "),
         ("文件缺失：", "File missing: "),
         ("读取 ", "Reading "),

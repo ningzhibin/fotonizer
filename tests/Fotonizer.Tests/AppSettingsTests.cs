@@ -4,6 +4,14 @@ namespace Fotonizer.Tests;
 
 public class AppSettingsTests
 {
+    [Fact]
+    public void NetworkUploadCache_IsEnabledByDefault()
+    {
+        var settings = new AppSettings();
+        settings.Normalize();
+        Assert.True(settings.SpoolNetworkUploads);
+    }
+
     [Theory]
     [InlineData(null, "zh-CN")]
     [InlineData("", "zh-CN")]

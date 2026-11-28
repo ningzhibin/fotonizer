@@ -176,7 +176,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     public string DataFolder => _host.DataDirectory;
 
-    public string VersionText => "Fotonizer 1.0.5";
+    public string VersionText => "Fotonizer 1.0.6";
 
     public string DestinationRoot => _host.SettingsStore.Current.DestinationRoot;
 
@@ -400,7 +400,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             RefreshStats();
             _uploadText = LocalizeUploadStatus(status.Message);
             _uploadActive = _uploadText.StartsWith("Uploading", StringComparison.OrdinalIgnoreCase) ||
-                            _uploadText.StartsWith("正在上传", StringComparison.Ordinal);
+                            _uploadText.StartsWith("Caching", StringComparison.OrdinalIgnoreCase) ||
+                            _uploadText.StartsWith("正在上传", StringComparison.Ordinal) ||
+                            _uploadText.StartsWith("正在缓存", StringComparison.Ordinal);
             OnPropertyChanged(nameof(StatusHeadline));
             OnPropertyChanged(nameof(StatusDetail));
         });
@@ -412,6 +414,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
         if (message.StartsWith("文件缺失：", StringComparison.Ordinal))
             return "File missing: " + message["文件缺失：".Length..];
+        if (message.StartsWith("正在缓存 ", StringComparison.Ordinal))
+            return "Caching " +
+                   message["正在缓存 ".Length..].Replace("（", " (").Replace("）", ")");
         if (message.StartsWith("正在上传 ", StringComparison.Ordinal))
             return "Uploading " +
                    message["正在上传 ".Length..].Replace("（", " (").Replace("）", ")");

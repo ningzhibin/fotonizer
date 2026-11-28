@@ -446,6 +446,10 @@
                             <StackPanel>
                                 <CheckBox Content="启用自动上传" IsChecked="{Binding Settings.UploadEnabled}" />
                                 <CheckBox Content="同时上传视频" IsChecked="{Binding Settings.UploadVideos}" />
+                                <CheckBox Content="网络盘上传前先缓存到本地（推荐）"
+                                          IsChecked="{Binding Settings.SpoolNetworkUploads}" />
+                                <TextBlock Style="{StaticResource Hint}"
+                                           Text="如果照片库在 NAS / 网络盘上，上传大文件时 SMB 连接可能中断；开启后先把文件复制到本地缓存，再上传到 Google 照片。" />
                                 <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
                                     <TextBlock Text="失败重试次数" VerticalAlignment="Center" Margin="0,0,10,0" />
                                     <TextBox Width="70" Text="{Binding Settings.UploadRetryLimit, UpdateSourceTrigger=PropertyChanged}" />

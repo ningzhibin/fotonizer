@@ -292,6 +292,12 @@ public sealed class SettingsViewModel : ObservableObject
         set => Set(() => Model.UploadVideos, v => Model.UploadVideos = v, value);
     }
 
+    public bool SpoolNetworkUploads
+    {
+        get => Model.SpoolNetworkUploads;
+        set => Set(() => Model.SpoolNetworkUploads, v => Model.SpoolNetworkUploads = v, value);
+    }
+
     public int UploadRetryLimit
     {
         get => Model.UploadRetryLimit;

@@ -67,6 +67,7 @@ public sealed class AppSettings
     public string GoogleClientId { get; set; } = "";
     public string AlbumTemplate { get; set; } = "{yyyy}-{MM}";
     public bool UploadVideos { get; set; } = true;
+    public bool SpoolNetworkUploads { get; set; } = true;
     public int UploadRetryLimit { get; set; } = 5;
 
     // ---- Application ---------------------------------------------------

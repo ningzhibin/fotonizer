@@ -45,7 +45,7 @@
 
 ### 方式 A：使用打包好的程序（推荐）
 
-1. 从 [GitHub Releases](https://github.com/ningzhibin/fotonizer/releases/latest) 下载 `Fotonizer-win-x64-1.0.5.zip`。
+1. 从 [GitHub Releases](https://github.com/ningzhibin/fotonizer/releases/latest) 下载 `Fotonizer-win-x64-1.0.6.zip`。
 2. 解压到任意目录（不要直接在压缩包里运行）。
 3. 双击 `Fotonizer.exe`。
 4. 首次启动会显示欢迎页：选择照片库目录，点击“开始使用”。
@@ -158,6 +158,8 @@ Windows“照片”应用的自动增强**没有公开的自动化接口**，无
 2. 填入 OAuth 客户端 ID / 密钥；
 3. 点击“连接 Google 照片”，在浏览器里完成授权；
 4. 之后新导入的照片会自动上传；失败的会按设置重试（默认 5 次）。
+
+> 如果照片库位于 NAS 或网络盘（如映射的 `Z:`），程序默认会先把文件缓存到本地再上传，避免长时间读取 SMB 文件时连接中断；可在 Google 照片页面关闭“网络盘上传前先缓存到本地”。
 
 相册名模板默认 `{yyyy}-{MM}`，会为每个月创建一个相册；留空则只上传到时间线。
 
@@ -364,6 +366,14 @@ Windows 11 可能把新图标收进“隐藏的图标”区域，可在任务栏
 - 同一型号的两台机身会共用一个目录（EXIF 通常没有区分它们的序列号）。
 
 ## 更新记录
+
+### 1.0.6
+
+- 修复照片库位于 NAS / 网络盘时，上传大文件读取 SMB 中途断线，报 `Error while copying content to a stream.`（内部错误 `An unexpected network error occurred`）的问题。
+- 上传网络盘文件前先缓存到本地，缓存支持断点续拷：SMB 连接中断后从已复制的字节继续，不重新读取整个文件。
+- Google 照片页面新增 **“网络盘上传前先缓存到本地（推荐）”** 设置，默认开启；本地磁盘照片不受影响。
+- 上传异常日志现在包含完整异常链，便于定位源文件读取或网络错误。
+- 新增网络缓存设置测试，自动化测试总数 38。
 
 ### 1.0.5
 

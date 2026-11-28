@@ -151,5 +151,7 @@
   "回调地址无需手动填写：程序会在本机随机端口启动一个一次性回调监听（http://127.0.0.1:端口）。": "No redirect URI needs to be entered manually: the app starts a one-time loopback callback listener on a random local port (http://127.0.0.1:port).",
   "界面语言": "Interface language",
   "切换后立即生效，设置会自动保存。": "Changes apply immediately and are saved automatically.",
-  "中文": "Chinese"
+  "中文": "Chinese",
+  "网络盘上传前先缓存到本地（推荐）": "Cache network files locally before upload (recommended)",
+  "如果照片库在 NAS / 网络盘上，上传大文件时 SMB 连接可能中断；开启后先把文件复制到本地缓存，再上传到 Google 照片。": "If the photo library is on a NAS or network drive, SMB reads can be interrupted during long uploads. When enabled, each file is first copied to a local cache, then uploaded to Google Photos."
 }

@@ -34,6 +34,7 @@ public sealed class UploadService : IDisposable
     public void Start()
     {
         if (_loop != null) return;
+        CleanupSpoolCache();
         _cts = new CancellationTokenSource();
         _loop = Task.Run(() => LoopAsync(_cts.Token));
     }
@@ -170,13 +171,24 @@ public sealed class UploadService : IDisposable
                 }
             }
 
+            string? spoolPath = null;
             try
             {
+                var uploadPath = record.DestPath;
+                if (settings.SpoolNetworkUploads && IsNetworkPath(record.DestPath))
+                {
+                    Report(uploaded, failed, remaining,
+                        $"正在缓存 {record.FileName}（{FormatSize(record.Size)}）…");
+                    _log.Info($"照片库在网络盘上，先缓存到本地再上传：{record.FileName}");
+                    spoolPath = await SpoolNetworkFileAsync(record, cancellationToken).ConfigureAwait(false);
+                    uploadPath = spoolPath;
+                }
+
                 Report(uploaded, failed, remaining,
                     $"正在上传 {record.FileName}（{FormatSize(record.Size)}）…");
                 _log.Info($"开始上传 {record.FileName}（{FormatSize(record.Size)}）…");
                 var mediaItemId = await _client
-                    .UploadAsync(record.DestPath, record.FileName, albumId, cancellationToken)
+                    .UploadAsync(uploadPath, record.FileName, albumId, cancellationToken)
                     .ConfigureAwait(false);
 
                 _database.MarkUploaded(record.Sha256, mediaItemId);
@@ -214,8 +226,14 @@ public sealed class UploadService : IDisposable
             {
                 failed++;
                 _database.MarkUploadAttemptFailed(record.Sha256, ex.Message, settings.UploadRetryLimit);
-                _log.Warn($"上传失败 {record.FileName}：{ex.Message}");
+                _log.Warn($"上传失败 {record.FileName}：{DescribeException(ex)}");
+                _log.Debug($"上传异常详情（{record.FileName}，{record.DestPath}）：{ex}");
                 Report(uploaded, failed, remaining, $"上传失败：{record.FileName}");
+            }
+            finally
+            {
+                if (spoolPath != null)
+                    TryDelete(spoolPath);
             }
         }
 
@@ -247,6 +265,152 @@ public sealed class UploadService : IDisposable
         return NamingTemplate.Render(settings.AlbumTemplate, meta).Trim();
     }
 
+    private static string DescribeException(Exception ex)
+    {
+        var parts = new List<string>();
+        for (Exception? current = ex; current != null; current = current.InnerException)
+            parts.Add($"{current.GetType().Name}: {current.Message}");
+        return string.Join(" -> ", parts);
+    }
+
+    private static string SpoolCacheDirectory =>
+        Path.Combine(AppPaths.LocalDirectory, "upload-cache");
+
+    private static bool IsNetworkPath(string path)
+    {
+        if (path.StartsWith(@"\\", StringComparison.Ordinal))
+            return true;
+
+        try
+        {
+            var root = Path.GetPathRoot(path);
+            return !string.IsNullOrWhiteSpace(root) &&
+                   new DriveInfo(root).DriveType == DriveType.Network;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private void CleanupSpoolCache()
+    {
+        try
+        {
+            if (!Directory.Exists(SpoolCacheDirectory)) return;
+            var cutoff = DateTime.UtcNow.AddHours(-12);
+            foreach (var path in Directory.EnumerateFiles(SpoolCacheDirectory))
+            {
+                try
+                {
+                    if (File.GetLastWriteTimeUtc(path) < cutoff)
+                        TryDelete(path);
+                }
+                catch
+                {
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            _log.Debug($"清理上传缓存失败：{ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// Copies a file from a network share to a local cache. SMB sessions can be reset
+    /// while a large file is being read (the upload keeps the source open for minutes),
+    /// so the copy resumes from the last written offset after a reconnect.
+    /// </summary>
+    private async Task<string> SpoolNetworkFileAsync(ImportedFileRecord record,
+        CancellationToken cancellationToken)
+    {
+        const int bufferSize = 1024 * 1024;
+        const long reserveBytes = 512L * 1024 * 1024;
+
+        var source = record.DestPath;
+        var length = new FileInfo(source).Length;
+        Directory.CreateDirectory(SpoolCacheDirectory);
+
+        var root = Path.GetPathRoot(SpoolCacheDirectory);
+        if (string.IsNullOrWhiteSpace(root))
+            throw new IOException("无法确定本地缓存目录所在磁盘。");
+        var free = new DriveInfo(root).AvailableFreeSpace;
+        if (free < length + reserveBytes)
+            throw new IOException(
+                $"本地缓存空间不足：需要 {FormatSize(length + reserveBytes)}，剩余 {FormatSize(free)}。");
+
+        var destination = Path.Combine(SpoolCacheDirectory,
+            $"upload-{Guid.NewGuid():N}{Path.GetExtension(source)}");
+        var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+        long offset = 0;
+
+        try
+        {
+            for (var attempt = 1; attempt <= 5; attempt++)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                try
+                {
+                    using var input = new FileStream(source, FileMode.Open, FileAccess.Read,
+                        FileShare.Read, bufferSize, FileOptions.Asynchronous | FileOptions.SequentialScan);
+                    using var output = new FileStream(destination,
+                        offset == 0 ? FileMode.Create : FileMode.OpenOrCreate,
+                        FileAccess.Write, FileShare.None, bufferSize,
+                        FileOptions.Asynchronous | FileOptions.SequentialScan);
+
+                    input.Seek(offset, SeekOrigin.Begin);
+                    output.Seek(offset, SeekOrigin.Begin);
+
+                    var buffer = new byte[bufferSize];
+                    while (offset < length)
+                    {
+                        var read = await input.ReadAsync(buffer.AsMemory(0, bufferSize), cancellationToken)
+                            .ConfigureAwait(false);
+                        if (read == 0)
+                            throw new EndOfStreamException($"源文件在 {offset} 字节处提前结束。");
+                        await output.WriteAsync(buffer.AsMemory(0, read), cancellationToken)
+                            .ConfigureAwait(false);
+                        offset += read;
+                    }
+
+                    await output.FlushAsync(cancellationToken).ConfigureAwait(false);
+                    if (offset != length)
+                        throw new IOException($"源文件大小在缓存过程中发生变化（{offset}/{length}）。");
+
+                    _log.Info($"网络文件已缓存到本地：{record.FileName}（{FormatSize(length)}，" +
+                              $"{stopwatch.Elapsed.TotalSeconds:F0}s）");
+                    return destination;
+                }
+                catch (IOException ex) when (attempt < 5)
+                {
+                    _log.Warn($"缓存网络文件中断，第 {attempt}/5 次，从 {FormatSize(offset)} 继续：" +
+                              $"{record.FileName}：{ex.Message}");
+                    await Task.Delay(TimeSpan.FromSeconds(Math.Min(attempt * 2, 8)),
+                        cancellationToken).ConfigureAwait(false);
+                }
+            }
+
+            throw new IOException($"网络文件缓存失败：{record.FileName}");
+        }
+        catch
+        {
+            TryDelete(destination);
+            throw;
+        }
+    }
+
+    private static void TryDelete(string path)
+    {
+        try
+        {
+            if (File.Exists(path)) File.Delete(path);
+        }
+        catch
+        {
+        }
+    }
+
     private void Report(int uploaded, int failed, int remaining, string message)
     {
         try
@@ -260,7 +424,7 @@ public sealed class UploadService : IDisposable
 
     private static string FormatSize(long bytes)
     {
-        if (bytes <= 0) return "未知大小";
+        if (bytes <= 0) return "0 MB";
         var mb = bytes / 1024.0 / 1024.0;
         return mb >= 1024 ? $"{mb / 1024:F2} GB" : $"{mb:F1} MB";
     }

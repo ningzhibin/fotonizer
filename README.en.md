@@ -16,6 +16,7 @@ Fotonizer is a Windows tray app that automatically organizes photos from USB dri
 - **Copy + deduplicate** — SHA-256 and quick fingerprints prevent importing the same photo twice.
 - **Rename and archive** — default `2024-05-01-101500.jpg` in a `year\month` folder; templates are customizable.
 - **Per-camera folders** — optional root folders such as `Sony ILCE-7M3\` or `Canon EOS R6\`.
+- **Network-drive safe uploads** — files on a NAS or mapped network drive are cached locally with resumable copying before upload, avoiding interrupted SMB reads during long uploads.
 - **Burst selection** — scores sharpness, exposure, and faces, then keeps the best frame.
 - **Local auto enhance** — exposure, white balance, contrast, saturation, and sharpness, processed entirely on your PC.
 - **Google Photos backup** — Google Photos Library API upload with monthly albums; tokens are protected with Windows DPAPI.
@@ -26,7 +27,7 @@ Fotonizer is a Windows tray app that automatically organizes photos from USB dri
 
 Download the latest self-contained Windows x64 build from [GitHub Releases](https://github.com/ningzhibin/fotonizer/releases/latest).
 
-1. Download and extract `Fotonizer-win-x64-1.0.5.zip`.
+1. Download and extract `Fotonizer-win-x64-1.0.6.zip`.
 2. Run `Fotonizer.exe`.
 3. Choose a photo library folder in the welcome screen.
 4. Plug in a device — Fotonizer keeps running in the system tray.
