@@ -166,6 +166,24 @@ public partial class MainWindow : Window
         _viewModel.RefreshStats();
     }
 
+    private void BrowseUploadCache_Click(object sender, RoutedEventArgs e)
+    {
+        var initial = _viewModel.Settings.UploadCacheDirectory;
+        if (string.IsNullOrWhiteSpace(initial))
+            initial = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "Fotonizer", "upload-cache");
+
+        var dialog = new OpenFolderDialog
+        {
+            Title = Loc.T("选择上传缓存目录", "Choose an upload cache folder"),
+            InitialDirectory = Directory.Exists(initial) ? initial : ""
+        };
+
+        if (dialog.ShowDialog(this) != true) return;
+        _viewModel.Settings.UploadCacheDirectory = dialog.FolderName;
+        _viewModel.Settings.SaveNow();
+    }
+
     private void PresetDate_Click(object sender, RoutedEventArgs e) =>
         _viewModel.Settings.ApplyFileNamePreset("{yyyy}-{MM}-{dd}-{HH}{mm}{ss}");
 

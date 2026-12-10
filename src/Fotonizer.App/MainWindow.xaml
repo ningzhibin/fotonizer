@@ -450,6 +450,14 @@
                                           IsChecked="{Binding Settings.SpoolNetworkUploads}" />
                                 <TextBlock Style="{StaticResource Hint}"
                                            Text="如果照片库在 NAS / 网络盘上，上传大文件时 SMB 连接可能中断；开启后先把文件复制到本地缓存，再上传到 Google 照片。" />
+                                <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                                    <TextBlock Text="缓存目录" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                    <TextBox Width="300" Text="{Binding Settings.UploadCacheDirectory, UpdateSourceTrigger=PropertyChanged}" />
+                                    <Button Content="浏览…" Style="{StaticResource SecondaryButton}"
+                                            Margin="8,0,0,0" Click="BrowseUploadCache_Click" />
+                                </StackPanel>
+                                <TextBlock Style="{StaticResource Hint}"
+                                           Text="留空使用默认目录（%LOCALAPPDATA%\Fotonizer\upload-cache）。请选择本地磁盘，不要选择 NAS / 网络盘；上传成功后缓存文件会自动删除。" />
                                 <TextBlock Style="{StaticResource Hint}"
                                            Text="RAW 文件（CR3 / NEF / ARW 等）无法上传到 Google 照片，会自动标记为“已跳过”，但仍保留在照片库中。" />
                                 <StackPanel Orientation="Horizontal" Margin="0,4,0,0">

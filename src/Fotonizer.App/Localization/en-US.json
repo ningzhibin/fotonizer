@@ -154,5 +154,8 @@
   "中文": "Chinese",
   "网络盘上传前先缓存到本地（推荐）": "Cache network files locally before upload (recommended)",
   "如果照片库在 NAS / 网络盘上，上传大文件时 SMB 连接可能中断；开启后先把文件复制到本地缓存，再上传到 Google 照片。": "If the photo library is on a NAS or network drive, SMB reads can be interrupted during long uploads. When enabled, each file is first copied to a local cache, then uploaded to Google Photos.",
-  "RAW 文件（CR3 / NEF / ARW 等）无法上传到 Google 照片，会自动标记为“已跳过”，但仍保留在照片库中。": "RAW files (CR3 / NEF / ARW, etc.) cannot be uploaded to Google Photos. They are marked as “Skipped” automatically but remain in the photo library."
+  "RAW 文件（CR3 / NEF / ARW 等）无法上传到 Google 照片，会自动标记为“已跳过”，但仍保留在照片库中。": "RAW files (CR3 / NEF / ARW, etc.) cannot be uploaded to Google Photos. They are marked as “Skipped” automatically but remain in the photo library.",
+  "缓存目录": "Cache folder",
+  "留空使用默认目录（%LOCALAPPDATA%\\Fotonizer\\upload-cache）。请选择本地磁盘，不要选择 NAS / 网络盘；上传成功后缓存文件会自动删除。": "Leave empty to use the default (%LOCALAPPDATA%\\Fotonizer\\upload-cache). Choose a local disk, not a NAS/network drive; cache files are deleted after a successful upload.",
+  "选择上传缓存目录": "Choose an upload cache folder"
 }

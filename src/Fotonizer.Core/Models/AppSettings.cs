@@ -68,6 +68,7 @@ public sealed class AppSettings
     public string AlbumTemplate { get; set; } = "{yyyy}-{MM}";
     public bool UploadVideos { get; set; } = true;
     public bool SpoolNetworkUploads { get; set; } = true;
+    public string UploadCacheDirectory { get; set; } = "";
     public int UploadRetryLimit { get; set; } = 5;
 
     // ---- Application ---------------------------------------------------
@@ -119,6 +120,7 @@ public sealed class AppSettings
         RescanExtraFoldersMinutes = Math.Clamp(RescanExtraFoldersMinutes, 0, 24 * 60);
         AlbumTemplate ??= "";
         GoogleClientId = (GoogleClientId ?? "").Trim();
+        UploadCacheDirectory = (UploadCacheDirectory ?? "").Trim();
         Language = string.IsNullOrWhiteSpace(Language) ||
                    !Language.StartsWith("en", StringComparison.OrdinalIgnoreCase)
             ? "zh-CN"

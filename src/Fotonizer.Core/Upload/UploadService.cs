@@ -306,8 +306,32 @@ public sealed class UploadService : IDisposable
         return string.Join(" -> ", parts);
     }
 
-    private static string SpoolCacheDirectory =>
-        Path.Combine(AppPaths.LocalDirectory, "upload-cache");
+    private string SpoolCacheDirectory
+    {
+        get
+        {
+            var configured = _settings.Current.UploadCacheDirectory;
+            if (!string.IsNullOrWhiteSpace(configured))
+            {
+                try
+                {
+                    var expanded = Environment.ExpandEnvironmentVariables(configured.Trim());
+                    var root = Path.GetPathRoot(expanded);
+                    if (!string.IsNullOrWhiteSpace(root) &&
+                        new DriveInfo(root).DriveType != DriveType.Network)
+                        return expanded;
+
+                    _log.Warn($"上传缓存目录不在本地磁盘，改用默认缓存目录：{configured}");
+                }
+                catch (Exception ex)
+                {
+                    _log.Warn($"上传缓存目录无效，改用默认缓存目录：{configured}（{ex.Message}）");
+                }
+            }
+
+            return Path.Combine(AppPaths.LocalDirectory, "upload-cache");
+        }
+    }
 
     private static bool IsNetworkPath(string path)
     {

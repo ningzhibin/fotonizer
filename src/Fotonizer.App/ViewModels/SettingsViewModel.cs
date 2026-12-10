@@ -298,6 +298,12 @@ public sealed class SettingsViewModel : ObservableObject
         set => Set(() => Model.SpoolNetworkUploads, v => Model.SpoolNetworkUploads = v, value);
     }
 
+    public string UploadCacheDirectory
+    {
+        get => Model.UploadCacheDirectory;
+        set => Set(() => Model.UploadCacheDirectory, v => Model.UploadCacheDirectory = (v ?? "").Trim(), value);
+    }
+
     public int UploadRetryLimit
     {
         get => Model.UploadRetryLimit;

@@ -12,6 +12,14 @@ public class AppSettingsTests
         Assert.True(settings.SpoolNetworkUploads);
     }
 
+    [Fact]
+    public void UploadCacheDirectory_IsTrimmed()
+    {
+        var settings = new AppSettings { UploadCacheDirectory = "  C:\\PhotoCache  " };
+        settings.Normalize();
+        Assert.Equal("C:\\PhotoCache", settings.UploadCacheDirectory);
+    }
+
     [Theory]
     [InlineData(null, "zh-CN")]
     [InlineData("", "zh-CN")]

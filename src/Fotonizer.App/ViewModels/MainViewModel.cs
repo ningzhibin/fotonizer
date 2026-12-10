@@ -176,7 +176,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     public string DataFolder => _host.DataDirectory;
 
-    public string VersionText => "Fotonizer 1.0.8";
+    public string VersionText => "Fotonizer 1.0.9";
 
     public string DestinationRoot => _host.SettingsStore.Current.DestinationRoot;
 
