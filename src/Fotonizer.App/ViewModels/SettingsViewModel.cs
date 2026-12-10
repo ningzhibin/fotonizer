@@ -171,6 +171,24 @@ public sealed class SettingsViewModel : ObservableObject
         set => Set(() => Model.OrganizeByDevice, v => Model.OrganizeByDevice = v, value);
     }
 
+    public bool LocalStagingEnabled
+    {
+        get => Model.LocalStagingEnabled;
+        set => Set(() => Model.LocalStagingEnabled, v => Model.LocalStagingEnabled = v, value);
+    }
+
+    public string StagingRoot
+    {
+        get => Model.StagingRoot;
+        set => Set(() => Model.StagingRoot, v => Model.StagingRoot = (v ?? "").Trim(), value);
+    }
+
+    public bool DeleteStagedAfterBackup
+    {
+        get => Model.DeleteStagedAfterBackup;
+        set => Set(() => Model.DeleteStagedAfterBackup, v => Model.DeleteStagedAfterBackup = v, value);
+    }
+
     public bool DeleteSourceAfterCopy
     {
         get => Model.DeleteSourceAfterCopy;

@@ -31,6 +31,7 @@ public static class SourceScanner
         };
 
         var destination = AppPaths.Expand(settings.DestinationRoot);
+        var importRoot = AppPaths.Expand(settings.ImportRoot);
         var scanned = 0;
 
         try
@@ -45,6 +46,9 @@ public static class SourceScanner
 
                 if (!MediaTypes.IsSupported(path, settings.CopyVideos)) continue;
                 if (AppPaths.IsUnder(path, destination)) continue;
+                if (!string.Equals(importRoot, destination, StringComparison.OrdinalIgnoreCase) &&
+                    AppPaths.IsUnder(path, importRoot))
+                    continue;
 
                 var name = Path.GetFileName(path);
                 if (name.StartsWith("._", StringComparison.Ordinal) ||

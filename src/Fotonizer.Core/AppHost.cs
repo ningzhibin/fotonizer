@@ -1,4 +1,5 @@
 using System.IO;
+using Fotonizer.Core.Backup;
 using Fotonizer.Core.Devices;
 using Fotonizer.Core.Import;
 using Fotonizer.Core.Logging;
@@ -33,6 +34,7 @@ public sealed class AppHost : IAsyncDisposable
     public UploadService Uploads { get; }
     public PhotoImportService Imports { get; }
     public DeviceMonitor Monitor { get; }
+    public BackupService Backup { get; }
     public SystemSleepGuard SleepGuard { get; }
 
     public string DataDirectory { get; }
@@ -58,15 +60,20 @@ public sealed class AppHost : IAsyncDisposable
         Uploads = new UploadService(SettingsStore, Database, Google);
         Imports = new PhotoImportService(SettingsStore, Database);
         Monitor = new DeviceMonitor(SettingsStore, Imports);
+        Backup = new BackupService(SettingsStore, Database);
         SleepGuard = new SystemSleepGuard();
 
         SettingsStore.Saved += (_, _) =>
+        {
             SleepGuard.SetEnabled(SettingsStore.Current.PreventSystemSleep);
+            Backup.Kick();
+        };
 
         Imports.ImportCompleted += (_, summary) =>
         {
             if (summary.Success && summary.UploadQueued > 0 && SettingsStore.Current.UploadEnabled)
                 Uploads.Kick();
+            Backup.Kick();
         };
     }
 
@@ -75,9 +82,12 @@ public sealed class AppHost : IAsyncDisposable
         if (_started) return Task.CompletedTask;
         _started = true;
 
-        AppLog.Shared.Info($"Fotonizer 启动，照片库：{SettingsStore.Current.DestinationRoot}");
+        AppLog.Shared.Info($"Fotonizer 启动，照片库：{SettingsStore.Current.DestinationRoot}，暂存：" +
+                           $"{SettingsStore.Current.ImportRoot}");
+        Database.MarkFilesUnderRootAsBackedUp(SettingsStore.Current.DestinationRoot);
         Imports.Start();
         Uploads.Start();
+        Backup.Start();
 
         // Do not touch devices until the user has completed the first-run setup.
         if (SettingsStore.Current.HasCompletedSetup)
@@ -86,9 +96,13 @@ public sealed class AppHost : IAsyncDisposable
         if (SettingsStore.Current.UploadEnabled)
             Uploads.Kick();
 
+        Backup.Kick();
         SleepGuard.SetEnabled(SettingsStore.Current.PreventSystemSleep);
 
-        _ = Task.Run(() => Maintenance.CleanupStaleTempFiles(SettingsStore.Current.DestinationRoot));
+        _ = Task.Run(() => Maintenance.CleanupStaleTempFiles(SettingsStore.Current.ImportRoot));
+        if (!string.Equals(SettingsStore.Current.ImportRoot, SettingsStore.Current.DestinationRoot,
+                StringComparison.OrdinalIgnoreCase))
+            _ = Task.Run(() => Maintenance.CleanupStaleTempFiles(SettingsStore.Current.DestinationRoot));
         return Task.CompletedTask;
     }
 
@@ -101,6 +115,7 @@ public sealed class AppHost : IAsyncDisposable
         await Monitor.StopAsync().ConfigureAwait(false);
         await Imports.StopAsync().ConfigureAwait(false);
         await Uploads.StopAsync().ConfigureAwait(false);
+        await Backup.StopAsync().ConfigureAwait(false);
         SleepGuard.SetEnabled(false);
     }
 
@@ -111,6 +126,7 @@ public sealed class AppHost : IAsyncDisposable
         Imports.Dispose();
         Uploads.Dispose();
         Google.Dispose();
+        Backup.Dispose();
         SleepGuard.Dispose();
     }
 }

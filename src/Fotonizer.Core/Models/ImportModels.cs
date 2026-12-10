@@ -95,3 +95,11 @@ public sealed record ImportStats(
     int PendingUpload,
     int FailedUpload,
     DateTime? LastImportedAt);
+
+/// <summary>A staged file waiting to be copied to the final backup library.</summary>
+public sealed record BackupCandidate(
+    string Sha256,
+    string DestPath,
+    string FileName,
+    long Size,
+    int UploadState);

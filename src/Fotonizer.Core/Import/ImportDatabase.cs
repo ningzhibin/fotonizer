@@ -61,10 +61,16 @@ public sealed class ImportDatabase : IDisposable
                 uploaded_at TEXT,
                 burst_group TEXT,
                 score REAL,
-                is_burst_pick INTEGER NOT NULL DEFAULT 0
+                is_burst_pick INTEGER NOT NULL DEFAULT 0,
+                backup_state INTEGER NOT NULL DEFAULT 0,
+                backup_path TEXT,
+                backup_attempts INTEGER NOT NULL DEFAULT 0,
+                backup_error TEXT,
+                backed_up_at TEXT
             );
             CREATE INDEX IF NOT EXISTS idx_files_quick ON files(quick_hash);
             CREATE INDEX IF NOT EXISTS idx_files_upload ON files(upload_state, upload_attempts);
+            CREATE INDEX IF NOT EXISTS idx_files_backup ON files(backup_state);
 
             CREATE TABLE IF NOT EXISTS seen_sources (
                 source_key TEXT PRIMARY KEY,
@@ -83,6 +89,29 @@ public sealed class ImportDatabase : IDisposable
             );
             """;
         cmd.ExecuteNonQuery();
+
+        // Existing databases predate the staging/backup columns.
+        EnsureColumn(conn, "backup_state", "INTEGER NOT NULL DEFAULT 0");
+        EnsureColumn(conn, "backup_path", "TEXT");
+        EnsureColumn(conn, "backup_attempts", "INTEGER NOT NULL DEFAULT 0");
+        EnsureColumn(conn, "backup_error", "TEXT");
+        EnsureColumn(conn, "backed_up_at", "TEXT");
+    }
+
+    private static void EnsureColumn(SqliteConnection conn, string column, string definition)
+    {
+        using var check = conn.CreateCommand();
+        check.CommandText = "PRAGMA table_info(files);";
+        using (var reader = check.ExecuteReader())
+        {
+            while (reader.Read())
+                if (string.Equals(reader.GetString(1), column, StringComparison.OrdinalIgnoreCase))
+                    return;
+        }
+
+        using var alter = conn.CreateCommand();
+        alter.CommandText = $"ALTER TABLE files ADD COLUMN {column} {definition};";
+        alter.ExecuteNonQuery();
     }
 
     private static string? Iso(DateTime? value) =>
@@ -270,6 +299,145 @@ public sealed class ImportDatabase : IDisposable
         while (reader.Read())
             result.Add((reader.GetString(0), reader.GetString(1)));
         return result;
+    }
+
+    /// <summary>
+    /// Files that already live under the final library root do not need a staging backup.
+    /// Called at startup so an existing library does not get copied onto itself.
+    /// </summary>
+    public int MarkFilesUnderRootAsBackedUp(string root)
+    {
+        if (string.IsNullOrWhiteSpace(root)) return 0;
+
+        var rows = new List<(string Sha, string Dest)>();
+        using (var conn = Open())
+        using (var cmd = conn.CreateCommand())
+        {
+            cmd.CommandText = "SELECT sha256, dest_path FROM files WHERE backup_state=0;";
+            using var reader = cmd.ExecuteReader();
+            while (reader.Read())
+                rows.Add((reader.GetString(0), reader.GetString(1)));
+        }
+
+        var count = 0;
+        foreach (var (sha, dest) in rows)
+        {
+            if (!AppPaths.IsUnder(dest, root)) continue;
+            using var conn = Open();
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = """
+                UPDATE files
+                SET backup_state=1, backup_path=@path, backup_error=NULL, backed_up_at=@at
+                WHERE sha256=@sha;
+                """;
+            cmd.Parameters.AddWithValue("@path", dest);
+            cmd.Parameters.AddWithValue("@at", Iso(DateTime.Now));
+            cmd.Parameters.AddWithValue("@sha", sha);
+            count += cmd.ExecuteNonQuery();
+        }
+
+        return count;
+    }
+
+    public IReadOnlyList<BackupCandidate> GetPendingBackups(int limit, string? stagingRoot = null)
+    {
+        using var conn = Open();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = """
+            SELECT sha256, dest_path, file_name, size, upload_state
+            FROM files
+            WHERE backup_state=0
+            ORDER BY
+                CASE WHEN @staging IS NOT NULL AND dest_path LIKE @prefix THEN 0 ELSE 1 END,
+                imported_at
+            LIMIT @limit;
+            """;
+        var prefix = string.IsNullOrWhiteSpace(stagingRoot)
+            ? null
+            : stagingRoot.TrimEnd('\\') + "\\%";
+        cmd.Parameters.AddWithValue("@staging", (object?)prefix ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@prefix", (object?)prefix ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@limit", limit);
+        using var reader = cmd.ExecuteReader();
+        var result = new List<BackupCandidate>();
+        while (reader.Read())
+        {
+            result.Add(new BackupCandidate(
+                reader.GetString(0),
+                reader.GetString(1),
+                reader.GetString(2),
+                reader.GetInt64(3),
+                reader.GetInt32(4)));
+        }
+        return result;
+    }
+
+    public void MarkBackupDone(string sha256, string backupPath, bool updateDestPath)
+    {
+        using var conn = Open();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = """
+            UPDATE files
+            SET backup_state=1,
+                backup_path=@backup,
+                backup_error=NULL,
+                backed_up_at=@at,
+                dest_path=CASE WHEN @update=1 THEN @backup ELSE dest_path END
+            WHERE sha256=@sha;
+            """;
+        cmd.Parameters.AddWithValue("@backup", backupPath);
+        cmd.Parameters.AddWithValue("@at", Iso(DateTime.Now));
+        cmd.Parameters.AddWithValue("@update", updateDestPath ? 1 : 0);
+        cmd.Parameters.AddWithValue("@sha", sha256);
+        cmd.ExecuteNonQuery();
+    }
+
+    public void MarkBackupAttemptFailed(string sha256, string error)
+    {
+        using var conn = Open();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = """
+            UPDATE files
+            SET backup_attempts=backup_attempts+1, backup_error=@error
+            WHERE sha256=@sha;
+            """;
+        cmd.Parameters.AddWithValue("@error", Truncate(error, 500));
+        cmd.Parameters.AddWithValue("@sha", sha256);
+        cmd.ExecuteNonQuery();
+    }
+
+    /// <summary>Files that are backed up and uploaded, whose local staging copy can be removed.</summary>
+    public IReadOnlyList<(string Sha256, string DestPath, string BackupPath)> GetCleanupCandidates(
+        string stagingRoot)
+    {
+        if (string.IsNullOrWhiteSpace(stagingRoot)) return Array.Empty<(string, string, string)>();
+
+        using var conn = Open();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = """
+            SELECT sha256, dest_path, backup_path
+            FROM files
+            WHERE backup_state=1 AND upload_state IN (1, 3) AND backup_path IS NOT NULL;
+            """;
+        using var reader = cmd.ExecuteReader();
+        var result = new List<(string, string, string)>();
+        while (reader.Read())
+        {
+            var dest = reader.GetString(1);
+            if (AppPaths.IsUnder(dest, stagingRoot))
+                result.Add((reader.GetString(0), dest, reader.GetString(2)));
+        }
+        return result;
+    }
+
+    public void UpdateDestPath(string sha256, string destPath)
+    {
+        using var conn = Open();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "UPDATE files SET dest_path=@dest WHERE sha256=@sha;";
+        cmd.Parameters.AddWithValue("@dest", destPath);
+        cmd.Parameters.AddWithValue("@sha", sha256);
+        cmd.ExecuteNonQuery();
     }
 
     public void ResetFailedUploads()

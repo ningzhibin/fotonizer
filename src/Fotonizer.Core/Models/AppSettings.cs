@@ -49,6 +49,9 @@ public sealed class AppSettings
     public string SubfolderTemplate { get; set; } = "{yyyy}\\{MM}";
     public string FileNameTemplate { get; set; } = "{yyyy}-{MM}-{dd}-{HH}{mm}{ss}";
     public bool OrganizeByDevice { get; set; } = false;
+    public bool LocalStagingEnabled { get; set; } = false;
+    public string StagingRoot { get; set; } = "";
+    public bool DeleteStagedAfterBackup { get; set; } = true;
     public bool DeleteSourceAfterCopy { get; set; } = false;
 
     // ---- Enhancement ---------------------------------------------------
@@ -90,6 +93,19 @@ public sealed class AppSettings
         return clone;
     }
 
+    /// <summary>Root used by imports for newly processed files (local staging if enabled).</summary>
+    [JsonIgnore]
+    public string ImportRoot
+    {
+        get
+        {
+            if (!LocalStagingEnabled) return DestinationRoot;
+            if (!string.IsNullOrWhiteSpace(StagingRoot))
+                return Environment.ExpandEnvironmentVariables(StagingRoot.Trim());
+            return Path.Combine(AppPaths.LocalDirectory, "staging");
+        }
+    }
+
     /// <summary>Clamps/repairs values loaded from disk so the rest of the app can trust them.</summary>
     public void Normalize()
     {
@@ -121,6 +137,10 @@ public sealed class AppSettings
         AlbumTemplate ??= "";
         GoogleClientId = (GoogleClientId ?? "").Trim();
         UploadCacheDirectory = (UploadCacheDirectory ?? "").Trim();
+        StagingRoot = (StagingRoot ?? "").Trim();
+
+        if (!string.IsNullOrWhiteSpace(StagingRoot))
+            StagingRoot = Environment.ExpandEnvironmentVariables(StagingRoot);
         Language = string.IsNullOrWhiteSpace(Language) ||
                    !Language.StartsWith("en", StringComparison.OrdinalIgnoreCase)
             ? "zh-CN"

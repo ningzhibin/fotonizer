@@ -51,9 +51,11 @@ public sealed class ImportPipeline : IDisposable
 
         try
         {
-            if (string.IsNullOrWhiteSpace(settings.DestinationRoot))
-                throw new InvalidOperationException("还没有设置照片库目录。");
-            Directory.CreateDirectory(settings.DestinationRoot);
+            if (string.IsNullOrWhiteSpace(settings.ImportRoot))
+                throw new InvalidOperationException("还没有设置照片库或本地暂存目录。");
+            if (settings.LocalStagingEnabled && AppPaths.IsNetworkPath(settings.ImportRoot))
+                throw new InvalidOperationException("本地暂存目录必须位于本地磁盘，不能是 NAS / 网络盘。");
+            Directory.CreateDirectory(settings.ImportRoot);
 
             progress?.Report(new ImportProgress(ImportStage.Preparing, 0, 0, null,
                 $"准备导入 {request}"));
@@ -254,7 +256,7 @@ public sealed class ImportPipeline : IDisposable
                 if (reject)
                     relativeFolder = Path.Combine(relativeFolder,
                         NamingTemplate.SanitizeFileName(current.BurstFolderName));
-                var destinationDirectory = Path.Combine(current.DestinationRoot, relativeFolder);
+                var destinationDirectory = Path.Combine(current.ImportRoot, relativeFolder);
                 Directory.CreateDirectory(destinationDirectory);
 
                 var fileName = NamingTemplate.BuildFileName(current.FileNameTemplate, meta, sequence, outputExtension);

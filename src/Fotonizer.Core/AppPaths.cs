@@ -53,4 +53,21 @@ public static class AppPaths
             return false;
         }
     }
+
+    public static bool IsNetworkPath(string path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return false;
+        if (path.StartsWith(@"\\", StringComparison.Ordinal)) return true;
+
+        try
+        {
+            var root = Path.GetPathRoot(path);
+            return !string.IsNullOrWhiteSpace(root) &&
+                   new DriveInfo(root).DriveType == DriveType.Network;
+        }
+        catch
+        {
+            return false;
+        }
+    }
 }

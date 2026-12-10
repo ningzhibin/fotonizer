@@ -184,6 +184,40 @@ public partial class MainWindow : Window
         _viewModel.Settings.SaveNow();
     }
 
+    private void BrowseStaging_Click(object sender, RoutedEventArgs e)
+    {
+        var initial = _viewModel.Settings.StagingRoot;
+        if (string.IsNullOrWhiteSpace(initial))
+            initial = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "Fotonizer", "staging");
+
+        var dialog = new OpenFolderDialog
+        {
+            Title = Loc.T("选择本地暂存目录", "Choose a local staging folder"),
+            InitialDirectory = Directory.Exists(initial) ? initial : ""
+        };
+
+        if (dialog.ShowDialog(this) != true) return;
+        _viewModel.Settings.StagingRoot = dialog.FolderName;
+        _viewModel.Settings.LocalStagingEnabled = true;
+        _viewModel.Settings.SaveNow();
+    }
+
+    private void OpenBackup_Click(object sender, RoutedEventArgs e)
+    {
+        var path = _viewModel.Settings.DestinationRoot;
+        try
+        {
+            Directory.CreateDirectory(path);
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe",
+                $"\"{path}\"") { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, ex.Message, "Fotonizer", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
     private void PresetDate_Click(object sender, RoutedEventArgs e) =>
         _viewModel.Settings.ApplyFileNamePreset("{yyyy}-{MM}-{dd}-{HH}{mm}{ss}");
 

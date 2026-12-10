@@ -146,7 +146,7 @@
                                 <Border Style="{StaticResource Card}">
                                     <StackPanel>
                                         <TextBlock Text="照片库" Style="{StaticResource SectionTitle}" />
-                                        <TextBlock Text="{Binding DestinationRoot}" TextWrapping="Wrap"
+                                        <TextBlock Text="{Binding LibraryRoot}" TextWrapping="Wrap"
                                                    FontFamily="Consolas, Segoe UI" FontSize="12.5" />
                                         <TextBlock Text="{Binding LastImportText}"
                                                    Style="{StaticResource Hint}" />
@@ -277,7 +277,7 @@
 
                         <Border Style="{StaticResource Card}">
                             <StackPanel>
-                                <TextBlock Text="照片库位置" Style="{StaticResource SectionTitle}" />
+                                <TextBlock Text="照片库位置（最终备份）" Style="{StaticResource SectionTitle}" />
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
@@ -288,7 +288,31 @@
                                             Margin="8,0,0,0" Click="BrowseDestination_Click" />
                                 </Grid>
                                 <TextBlock Style="{StaticResource Hint}"
-                                           Text="建议使用独立磁盘或 OneDrive 之外的本地目录；Google 照片上传是额外备份。" />
+                                           Text="最终照片库/备份位置，可以是 NAS 或网络盘；如果是网络盘，建议同时开启下面的本地暂存。" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="本地暂存与后台备份" Style="{StaticResource SectionTitle}" />
+                                <CheckBox Content="先导入到本地暂存，再后台备份到照片库"
+                                          IsChecked="{Binding Settings.LocalStagingEnabled}" />
+                                <TextBlock Style="{StaticResource Hint}"
+                                           Text="USB/存储卡先复制到本地，导入和处理完成后即可拔掉设备；Google 照片上传优先，备份到照片库在后台慢慢执行。" />
+                                <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                                    <TextBlock Text="本地暂存目录" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                    <TextBox Width="300" Text="{Binding Settings.StagingRoot, UpdateSourceTrigger=PropertyChanged}" />
+                                    <Button Content="浏览…" Style="{StaticResource SecondaryButton}"
+                                            Margin="8,0,0,0" Click="BrowseStaging_Click" />
+                                </StackPanel>
+                                <TextBlock Style="{StaticResource Hint}"
+                                           Text="留空使用 %LOCALAPPDATA%\Fotonizer\staging；请选择本地磁盘，不要选 NAS / 网络盘。" />
+                                <CheckBox Content="备份成功后删除本地暂存文件"
+                                          IsChecked="{Binding Settings.DeleteStagedAfterBackup}" />
+                                <TextBlock Style="{StaticResource Hint}"
+                                           Text="只有 Google 照片上传完成（或已跳过）且备份成功后才会删除本地暂存；失败时会保留以便重试。" />
+                                <Button Content="打开备份目录" Style="{StaticResource SecondaryButton}"
+                                        HorizontalAlignment="Left" Margin="0,8,0,0" Click="OpenBackup_Click" />
                             </StackPanel>
                         </Border>
 

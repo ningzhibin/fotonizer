@@ -7,6 +7,55 @@ namespace Fotonizer.Tests;
 public class ImportPipelineTests
 {
     [Fact]
+    public async Task ImportsIntoLocalStaging_WhenEnabled()
+    {
+        var root = TestImages.CreateTempDirectory();
+        try
+        {
+            var source = Path.Combine(root, "source");
+            var staging = Path.Combine(root, "staging");
+            var library = Path.Combine(root, "library");
+            var data = Path.Combine(root, "data");
+            Directory.CreateDirectory(source);
+            Directory.CreateDirectory(staging);
+            Directory.CreateDirectory(library);
+
+            var file = Path.Combine(source, "photo.jpg");
+            TestImages.WriteJpeg(file, TestImages.CreateBgra(300, 200, (x, y) => ((byte)x, (byte)y, 120)), 300, 200);
+            File.SetLastWriteTime(file, new DateTime(2024, 5, 1, 10, 0, 0));
+
+            var store = new SettingsStore(Path.Combine(data, "settings.json"));
+            store.Current.DestinationRoot = library;
+            store.Current.LocalStagingEnabled = true;
+            store.Current.StagingRoot = staging;
+            store.Current.SubfolderTemplate = @"{yyyy}\{MM}";
+            store.Current.FileNameTemplate = "{yyyy}-{MM}-{dd}-{HH}{mm}{ss}";
+            store.Current.EnhanceMode = EnhanceMode.Off;
+            store.Current.UploadEnabled = false;
+            store.Current.CopyVideos = false;
+            store.Save();
+
+            using var database = new ImportDatabase(Path.Combine(data, "library.db"));
+            using var pipeline = new ImportPipeline(store, database);
+            var summary = await pipeline.RunAsync(new ImportRequest
+            {
+                Kind = ImportSourceKind.Folder,
+                SourcePath = source,
+                DisplayName = "staging-test"
+            }, null, CancellationToken.None);
+
+            Assert.True(summary.Success, summary.Error);
+            Assert.Single(Directory.GetFiles(staging, "*.jpg", SearchOption.AllDirectories));
+            Assert.Empty(Directory.GetFiles(library, "*.jpg", SearchOption.AllDirectories));
+            Assert.Equal(1, database.GetStats().TotalFiles);
+        }
+        finally
+        {
+            TestImages.DeleteDirectory(root);
+        }
+    }
+
+    [Fact]
     public async Task ImportsRenamesDeduplicatesAndPicksBurstBest()
     {
         var root = TestImages.CreateTempDirectory();

@@ -176,7 +176,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     public string DataFolder => _host.DataDirectory;
 
-    public string VersionText => "Fotonizer 1.0.9";
+    public string VersionText => "Fotonizer 1.1.0";
+
+    public string LibraryRoot => _host.SettingsStore.Current.ImportRoot;
 
     public string DestinationRoot => _host.SettingsStore.Current.DestinationRoot;
 
@@ -252,7 +254,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     public void OpenLibrary()
     {
-        var path = _host.SettingsStore.Current.DestinationRoot;
+        var path = _host.SettingsStore.Current.ImportRoot;
         try
         {
             Directory.CreateDirectory(path);
@@ -347,6 +349,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(GoogleStatusDetail));
         OnPropertyChanged(nameof(GoogleConnected));
         OnPropertyChanged(nameof(DestinationRoot));
+        OnPropertyChanged(nameof(LibraryRoot));
     }
 
     private void OnImportStarted(object? sender, ImportRequest request)

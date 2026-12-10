@@ -20,6 +20,22 @@ public class AppSettingsTests
         Assert.Equal("C:\\PhotoCache", settings.UploadCacheDirectory);
     }
 
+    [Fact]
+    public void LocalStaging_UsesConfiguredRoot()
+    {
+        var settings = new AppSettings
+        {
+            DestinationRoot = @"C:\Backup",
+            LocalStagingEnabled = true,
+            StagingRoot = @"C:\Staging"
+        };
+        settings.Normalize();
+        Assert.Equal(@"C:\Staging", settings.ImportRoot);
+
+        settings.LocalStagingEnabled = false;
+        Assert.Equal(@"C:\Backup", settings.ImportRoot);
+    }
+
     [Theory]
     [InlineData(null, "zh-CN")]
     [InlineData("", "zh-CN")]

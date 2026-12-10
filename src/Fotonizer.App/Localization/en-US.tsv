@@ -157,3 +157,14 @@ RAW 文件（CR3 / NEF / ARW 等）无法上传到 Google 照片，会自动标�
 缓存目录	Cache folder
 留空使用默认目录（%LOCALAPPDATA%\Fotonizer\upload-cache）。请选择本地磁盘，不要选择 NAS / 网络盘；上传成功后缓存文件会自动删除。	Leave empty to use the default (%LOCALAPPDATA%\Fotonizer\upload-cache). Choose a local disk, not a NAS/network drive; cache files are deleted after a successful upload.
 选择上传缓存目录	Choose an upload cache folder
+照片库位置（最终备份）	Photo library location (final backup)
+最终照片库/备份位置，可以是 NAS 或网络盘；如果是网络盘，建议同时开启下面的本地暂存。	Final library/backup location, which may be a NAS or network share. If it is a network share, also enable local staging below.
+本地暂存与后台备份	Local staging & background backup
+先导入到本地暂存，再后台备份到照片库	Import to local staging first, then back up to the photo library in the background
+USB/存储卡先复制到本地，导入和处理完成后即可拔掉设备；Google 照片上传优先，备份到照片库在后台慢慢执行。	USB drives and memory cards are copied to local storage first, so the device can be disconnected after import. Google Photos upload has priority; the final backup runs slowly in the background.
+本地暂存目录	Local staging folder
+留空使用 %LOCALAPPDATA%\Fotonizer\staging；请选择本地磁盘，不要选 NAS / 网络盘。	Leave empty to use %LOCALAPPDATA%\Fotonizer\staging. Choose a local disk, not a NAS/network drive.
+备份成功后删除本地暂存文件	Delete local staged files after a successful backup
+只有 Google 照片上传完成（或已跳过）且备份成功后才会删除本地暂存；失败时会保留以便重试。	Local staged files are deleted only after Google Photos upload completes (or is skipped) and the backup succeeds; failed files are kept for retry.
+选择本地暂存目录	Choose a local staging folder
+打开备份目录	Open backup folder
